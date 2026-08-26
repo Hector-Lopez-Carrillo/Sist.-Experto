@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Experto Botánico | Interfaz IA</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #131b2f;
+            --text-color: #e2e8f0;
+            --text-muted: #94a3b8;
+            --primary-color: #38bdf8; /* Azul cian brillante */
+            --accent-color: #10b981; /* Verde neón */
+            --ai-color: #a855f7; /* Morado IA */
+            --border-radius: 16px;
+            --input-bg: #0f172a;
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: var(--bg-color); 
+            background-image: radial-gradient(circle at top right, rgba(56, 189, 248, 0.05), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.05), transparent 40%);
+            color: var(--text-color); 
+            margin: 0; 
+            padding: 40px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh;
+        }
+        
+        .header-section { text-align: center; max-width: 800px; margin-bottom: 40px; }
+        .header-section h1 { 
+            color: #ffffff; 
+            margin-bottom: 10px; 
+            font-size: 2.8em;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+            letter-spacing: -1px;
+        }
+        .header-section p { color: var(--text-muted); line-height: 1.6; font-size: 1.1em; }
+        
+        .container { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; max-width: 900px; width: 100%; }
+        
+        .card { 
+            background-color: var(--card-bg); 
+            border-radius: var(--border-radius); 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+            padding: 30px; 
+            flex: 1; 
+            min-width: 300px; 
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Líneas superiores brillantes */
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px;
+            background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
+        }
+        .card.classify-card::before {
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+        }
+
+        .card h2 { margin-top: 0; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; font-size: 1.5em; font-weight: 500;}
+        
+        .form-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.9em; color: var(--text-color); }
+        .help-text { font-size: 0.8em; color: var(--text-muted); margin-bottom: 8px; display: block; }
+        
+        input[type="text"], select, input[type="range"] { 
+            width: 100%; padding: 12px; background-color: var(--input-bg); 
+            color: #fff; border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 8px; box-sizing: border-box; font-size: 1em; 
+            transition: all 0.3s ease;
+        }
+        
+        input[type="text"]:focus, select:focus { 
+            outline: none; border-color: var(--primary-color); 
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); 
+        }
+        .classify-card input[type="text"]:focus, .classify-card select:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2); 
+        }
+
+        .slider-container { display: flex; align-items: center; gap: 15px; }
+        .slider-value { font-weight: bold; color: var(--primary-color); min-width: 45px; font-family: monospace; font-size: 1.2em;}
+        
+        button { 
+            width: 100%; padding: 14px; background-color: rgba(56, 189, 248, 0.1); 
+            color: var(--primary-color); border: 1px solid var(--primary-color); 
+            border-radius: 8px; font-size: 1.1em; font-weight: 600; letter-spacing: 1px;
+            cursor: pointer; transition: all 0.3s ease; margin-top: 15px; text-transform: uppercase;
+        }
+        
+        .classify-card button { 
+            background-color: rgba(16, 185, 129, 0.1); color: var(--accent-color); border-color: var(--accent-color);
+        }
+        
+        button:hover { 
+            background-color: var(--primary-color); color: #000; box-shadow: 0 0 20px rgba(56, 189, 248, 0.4); 
+        }
+        .classify-card button:hover { 
+            background-color: var(--accent-color); box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); 
+        }
+
+        .accuracy-text { 
+            color: var(--primary-color); font-size: 1.4em; text-align: center; 
+            margin-top: 25px; font-family: monospace; text-shadow: 0 0 10px rgba(56,189,248,0.3);
+        }
+        
+        /* Terminal de IA */
+        .result-box { 
+            margin-top: 30px; padding: 20px; background-color: #0b0f19; 
+            border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 8px;
+            position: relative; box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+        
+        /* Etiqueta flotante de "AI Core" */
+        .result-box::before {
+            content: 'AI CORE CONNECTED'; position: absolute; top: -10px; left: 15px;
+            background-color: var(--ai-color); color: #fff; font-size: 0.65em;
+            padding: 2px 8px; border-radius: 4px; font-weight: bold; letter-spacing: 1px;
+        }
+
+        .prediction-text { 
+            color: var(--accent-color); font-size: 1.8em; text-transform: uppercase; 
+            margin: 10px 0 20px 0; letter-spacing: 2px; text-shadow: 0 0 15px rgba(16,185,129,0.4);
+        }
+        
+        .ia-explanation { 
+            font-size: 0.95em; line-height: 1.6; color: #cbd5e1; 
+            font-family: 'Consolas', 'Courier New', monospace; /* Fuente de terminal */
+        }
+        
+        .ia-explanation strong { color: var(--ai-color); }
+        
+        /* Customización del slider para que se vea moderno */
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: var(--primary-color); cursor: pointer; margin-top: -6px; box-shadow: 0 0 10px var(--primary-color); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: rgba(255,255,255,0.1); border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="header-section">
+        <h1>Sistema Experto Botánico</h1>
+        <p>Modelo de Machine Learning Predictivo + Motor de Inferencia IA</p>
+    </div>
+
+    <div class="container">
+        <!-- Módulo de Entrenamiento -->
+        <div class="card">
+            <h2>[1] ENTRENAMIENTO DE MODELO</h2>
+            <p style="font-size: 0.85em; color: var(--text-muted); margin-bottom: 25px;">Suministrando datos históricos al algoritmo de clasificación.</p>
+            
+            <form action="/entrenar" method="POST">
+                <div class="form-group">
+                    <label>Dataset Origen:</label>
+                    <input type="text" name="dataset" value="{{ dataset_val }}" readonly style="background-color: rgba(0,0,0,0.2); cursor: not-allowed; color: var(--text-muted);">
+                </div>
+                
+                <div class="form-group">
+                    <label>Motor Algorítmico:</label>
+                    <select name="algoritmo">
+                        <option value="id3" {% if alg_entrenado == 'id3' %}selected{% endif %}>Árbol de Decisión (ID3)</option>
+                        <option value="knn" {% if alg_entrenado == 'knn' %}selected{% endif %}>K-Vecinos Más Cercanos (K-NN)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Partición de Validación (Hold-out):</label>
+                    <span class="help-text">Define la retención de datos para la prueba de estrés.</span>
+                    <div class="slider-container">
+                        <input type="range" name="test_size" min="10" max="50" step="5" value="{{ test_size_val }}" oninput="document.getElementById('sliderValue').innerText = this.value + '%'">
+                        <span class="slider-value" id="sliderValue">{{ test_size_val }}%</span>
+                    </div>
+                </div>
+                
+                <button type="submit">Ejecutar Entrenamiento</button>
+            </form>
+            <h3 class="accuracy-text">Precisión (Accuracy): {{ accuracy }} {% if accuracy != '--' %}%{% endif %}</h3>
+        </div>
+
+        <!-- Módulo de Clasificación -->
+        <div class="card classify-card">
+            <h2>[2] MOTOR DE INFERENCIA</h2>
+            <p style="font-size: 0.85em; color: var(--text-muted); margin-bottom: 25px;">Ingresa los parámetros morfométricos para la evaluación.</p>
+            
+            <form action="/clasificar" method="POST">
+                <div class="form-group">
+                    <label>Modelo Cargado en Memoria:</label>
+                    <select name="modelo">
+                        <option value="id3" {% if mod_clasificador == 'id3' %}selected{% endif %}>Árbol de Decisión (ID3)</option>
+                        <option value="knn" {% if mod_clasificador == 'knn' %}selected{% endif %}>K-Vecinos Más Cercanos (K-NN)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Protocolo de Explicación IA (Prompt):</label>
+                    <select name="estilo_ia">
+                        <option value="biologo" {% if estilo_ia_val == 'biologo' %}selected{% endif %}>Nivel 3: Biólogo Experto (Análisis Profundo)</option>
+                        <option value="agricultor" {% if estilo_ia_val == 'agricultor' %}selected{% endif %}>Nivel 2: Agricultor (Enfoque Práctico)</option>
+                        <option value="jardinero" {% if estilo_ia_val == 'jardinero' %}selected{% endif %}>Nivel 1: Jardinero (Enfoque Sencillo)</option>
+                    </select>
+                </div>
+                
+                <div style="display: flex; gap: 15px;">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Largo Sépalo (cm):</label>
+                        <input type="text" name="atrib1" value="{{ a1 }}" placeholder="Ej. 6.0" required>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Ancho Sépalo (cm):</label>
+                        <input type="text" name="atrib2" value="{{ a2 }}" placeholder="Ej. 2.7" required>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Largo Pétalo (cm):</label>
+                        <input type="text" name="atrib3" value="{{ a3 }}" placeholder="Ej. 4.5" required>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Ancho Pétalo (cm):</label>
+                        <input type="text" name="atrib4" value="{{ a4 }}" placeholder="Ej. 1.5" required>
+                    </div>
+                </div>
+                
+                <button type="submit">Iniciar Clasificación + IA</button>
+            </form>
+
+            <div class="result-box">
+                <h3 style="margin-top: 0; color: #fff; font-size: 0.9em; letter-spacing: 1px;">> CLASIFICACIÓN ESTIMADA:</h3>
+                <h4 class="prediction-text">{{ resultado }}</h4>
+                <p class="ia-explanation"><strong>> ANÁLISIS GENERATIVO:</strong><br><br>{{ explicacion }}</p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
